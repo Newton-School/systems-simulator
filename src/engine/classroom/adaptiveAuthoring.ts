@@ -73,6 +73,23 @@ function withoutDeclaredDecisions(
   return fresh.length > 0 ? fresh : proposed.slice(0, 1)
 }
 
+/**
+ * The lesson's path, read from the recipe's cards in request order: `via` is the
+ * first card that is neither the traffic source nor the application server, and
+ * `target` is the card right after it (the server when `via` comes last).
+ * Users → Load Balancer → Server teaches the balancer on the way to the server;
+ * Users → Server → Queue → Worker teaches the queue on the way to the worker;
+ * Users → Server → Cache → Database teaches the cache in front of the database.
+ */
+function lessonPath(
+  cards: ReadonlyArray<{ type: string; card: ReturnType<typeof conceptCardForType> }>,
+  compute: string
+): { via: string; target: string } {
+  const index = cards.findIndex(({ type, card }) => card?.role !== 'source' && type !== compute)
+  if (index < 0) return { via: compute, target: compute }
+  return { via: cards[index].type, target: cards[index + 1]?.type ?? compute }
+}
+
 function defaultCheck(
   template: ClassroomCheckTemplate,
   objectiveId: string,
@@ -80,18 +97,18 @@ function defaultCheck(
 ): ClassroomCheck {
   const cards = types.map((type) => ({ type, card: conceptCardForType(type) }))
   const compute = cards.find(({ card }) => card?.role === 'compute')?.type ?? 'microservice'
-  const via = cards.find(({ card }) => card?.role === 'passthrough')?.type ?? compute
+  const { via, target } = lessonPath(cards, compute)
   return {
     id: `${objectiveId}-${template}`,
     template,
     label:
       template === 'traffic-flows-through'
-        ? `Traffic follows the required path through ${conceptCardForType(via)?.label ?? 'the lesson component'}`
+        ? `Traffic reaches the ${conceptCardForType(target)?.label ?? 'lesson target'} through the ${conceptCardForType(via)?.label ?? 'lesson component'}`
         : template === 'within-target-utilization'
           ? 'The selected instance count stays within the utilization target'
           : 'The design serves all stated traffic',
     objectiveId,
-    ...(template === 'traffic-flows-through' ? { via, component: compute } : {}),
+    ...(template === 'traffic-flows-through' ? { via, component: target } : {}),
     ...(template === 'within-target-utilization' ? { component: compute } : {})
   }
 }

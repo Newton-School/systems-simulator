@@ -1,0 +1,6 @@
+export { buildQuestionFromRecipe } from './build'
+export type { BuiltQuestion, BuildQuestionOptions, NearMissOutcome, SolvedDecision } from './build'
+export { planQuestion, GRADING_BUDGET, DEFAULT_BLOCK_CATALOG } from './compose'
+export type { QuestionPlan, QuestionCoverage, BudgetTally, BlockCatalog } from './compose'
+export { LESSON_BLOCKS, QUESTION_SKELETONS, findBlock, findSkeleton } from './library'
+export * from './types'

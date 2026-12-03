@@ -40,6 +40,23 @@ describe('adaptive system-design question authoring', () => {
     )
   })
 
+  it.each([
+    ['NET-04', 'api-gateway', 'microservice'],
+    ['NET-05', 'load-balancer', 'microservice'],
+    ['NET-07', 'cdn', 'microservice'],
+    ['REL-02', 'load-balancer', 'microservice'],
+    ['REL-09', 'api-gateway', 'microservice'],
+    ['AS-05', 'queue', 'batch-worker'],
+    ['MSG-01', 'queue', 'batch-worker'],
+    ['MSG-02', 'queue', 'batch-worker'],
+    ['CACHE-01', 'in-memory-cache', 'relational-db']
+  ])('%s checks traffic through %s on its way to %s', (conceptId, via, component) => {
+    const result = applyAdaptiveAuthoringRecipe(DEFAULT_QUESTION_AUTHORING_SETUP, conceptId)
+    expect(result.setup.classroom?.checks).toEqual([
+      expect.objectContaining({ template: 'traffic-flows-through', via, component })
+    ])
+  })
+
   it('lets students build a blank-canvas sizing lesson, not only change copy counts', () => {
     const result = applyAdaptiveAuthoringRecipe(DEFAULT_QUESTION_AUTHORING_SETUP, 'CMP-02')
     expect(result.applied).toBe(true)

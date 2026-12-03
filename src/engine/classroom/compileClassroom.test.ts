@@ -428,6 +428,36 @@ describe('Classroom grading: QuickCart', () => {
     expect(oversized).not.toMatch(/13/)
   })
 
+  it('fails a side door around the load balancer', () => {
+    const sideDoor = design([13])
+    sideDoor.edges.push(edge('users', 'srv-0'))
+    const result = grade(sideDoor)
+    expect(result.contract.allPassed).toBe(false)
+    expect(result.structural.checks.find((check) => check.id === 'through-lb')).toMatchObject({
+      passed: false,
+      detail: expect.stringContaining('without passing through load-balancer')
+    })
+  })
+
+  it('accepts a component between the users and the load balancer', () => {
+    const chained = design([13])
+    chained.nodes.push({
+      id: 'gateway',
+      type: 'api-gateway',
+      category: 'network-and-edge',
+      role: 'router',
+      label: 'Gateway',
+      position: { x: 0, y: 0 }
+    })
+    chained.edges = [
+      edge('users', 'gateway'),
+      edge('gateway', 'lb'),
+      ...chained.edges.filter((entry) => entry.source !== 'users')
+    ]
+    const result = grade(chained)
+    expect(result.structural.checks.find((check) => check.id === 'through-lb')?.passed).toBe(true)
+  })
+
   it('fails the structure check when users skip the load balancer', () => {
     const result = grade(design([13], { lb: false }))
     expect(result.structural.passed).toBe(false)
@@ -525,9 +555,14 @@ describe('Classroom grading: QuickCart', () => {
   it('replaces the authored grading set with the Classroom checks', () => {
     const compiled = compileClassroomQuestion(pkg)
     expect(compiled.rubric.checks.map((check) => check.id)).toEqual(['serves-all', 'headroom'])
-    expect(compiled.structuralRules?.map((rule) => rule.id)).toEqual([
-      'through-lb.into',
-      'through-lb.onward'
+    expect(compiled.structuralRules).toEqual([
+      expect.objectContaining({
+        id: 'through-lb',
+        kind: 'requires_path',
+        fromType: 'api-endpoint',
+        viaType: 'load-balancer',
+        toType: 'microservice'
+      })
     ])
     expect(compiled.suite.cases[0].invariants).toEqual([
       {

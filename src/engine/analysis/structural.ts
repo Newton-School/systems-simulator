@@ -69,6 +69,11 @@ export type StructuralRule =
       kind: 'requires_path'
       fromType: ComponentType
       toType: ComponentType
+      /**
+       * When set, every path from `fromType` to `toType` must pass through a
+       * `viaType` node (at least one path must exist, and none may go around it).
+       */
+      viaType?: ComponentType
     })
 
 export interface StructuralCheckResult {
@@ -429,6 +434,10 @@ function evaluateRule(topology: TopologyJSON, rule: StructuralRule): StructuralC
       const visited = collectReachable(fromNodeIds, adjacency)
       const hasPath = [...toNodeIds].some((nodeId) => visited.has(nodeId))
 
+      if (rule.viaType !== undefined) {
+        return evaluateGuardedPath(topology, rule, rule.viaType, adjacency, hasPath)
+      }
+
       return {
         id: rule.id,
         description: rule.description,
@@ -439,6 +448,62 @@ function evaluateRule(topology: TopologyJSON, rule: StructuralRule): StructuralC
       }
     }
   }
+}
+
+/**
+ * `requires_path` with `viaType`: a path must exist, and removing every `viaType`
+ * node must leave none (no side door around the guard).
+ */
+function evaluateGuardedPath(
+  topology: TopologyJSON,
+  rule: Extract<StructuralRule, { kind: 'requires_path' }>,
+  viaType: ComponentType,
+  adjacency: Map<string, string[]>,
+  hasPath: boolean
+): StructuralCheckResult {
+  const base = { id: rule.id, description: rule.description }
+  const viaIds = new Set(nodesOfType(topology, viaType).map((node) => node.id))
+  if (viaIds.size === 0) {
+    return {
+      ...base,
+      passed: false,
+      detail: `no ${viaType} node found to route through.${mismatchNote(topology, viaType)}`
+    }
+  }
+  if (!hasPath) {
+    return {
+      ...base,
+      passed: false,
+      detail: `no directed path found from ${rule.fromType} to ${rule.toType}.`
+    }
+  }
+  const fromIds = nodesOfType(topology, rule.fromType).map((node) => node.id)
+  const toIds = nodesOfType(topology, rule.toType).map((node) => node.id)
+  const withoutVia = new Map(
+    [...adjacency].map(([id, targets]) => [
+      id,
+      viaIds.has(id) ? [] : targets.filter((target) => !viaIds.has(target))
+    ])
+  )
+  const bypass = collectReachable(
+    fromIds.filter((id) => !viaIds.has(id)),
+    withoutVia
+  )
+  return toIds.some((id) => bypass.has(id))
+    ? {
+        ...base,
+        passed: false,
+        detail: `traffic from ${rule.fromType} can reach ${rule.toType} without passing through ${viaType}.`
+      }
+    : {
+        ...base,
+        passed: true,
+        ...withPassNote(
+          subtypeNote(topology, rule.fromType),
+          subtypeNote(topology, viaType),
+          subtypeNote(topology, rule.toType)
+        )
+      }
 }
 
 export function evaluateStructuralRules(

@@ -355,3 +355,51 @@ describe('sim shell', () => {
     expect(result.stdout).toContain("No node 'nowhere'")
   })
 })
+
+describe('sim build-question', () => {
+  const RECIPE = resolve(
+    REPO_ROOT,
+    'src/engine/questionBlocks/examples/quickcart-flash-sale.recipe.json'
+  )
+
+  it('lists the skeletons and blocks', () => {
+    const result = runCli(['build-question', '--list'])
+    expect(result.status).toBe(CLI_EXIT_SUCCESS)
+    expect(result.stdout).toContain('web-app')
+    expect(result.stdout).toContain('scale-behind-load-balancer')
+  })
+
+  it('writes the four files and reports the solved answer', () => {
+    const dir = tempDir()
+    const result = runCli(['build-question', RECIPE, '--out', dir, '--json'])
+    expect(result.status).toBe(CLI_EXIT_SUCCESS)
+    const summary = JSON.parse(result.stdout) as {
+      ready: boolean
+      decisions: { id: string; value: number }[]
+      files: string[]
+    }
+    expect(summary.ready).toBe(true)
+    expect(summary.decisions).toEqual([expect.objectContaining({ id: 'servers', value: 13 })])
+    expect(summary.files.map((file) => file.slice(dir.length + 1))).toEqual([
+      'quickcart-flash-sale.simulator-question-project.json',
+      'quickcart-flash-sale.question-package.json',
+      'quickcart-flash-sale.solution-topology.json',
+      'quickcart-flash-sale.coverage.json'
+    ])
+  })
+
+  it('exits 1 and lists every problem for a bad recipe', () => {
+    const dir = tempDir()
+    const file = writeTopology(dir, 'bad.recipe.json', {
+      artifact: 'dsds-question-recipe',
+      version: '1.0',
+      title: 'Bad',
+      skeleton: { id: 'web-app' },
+      blocks: [{ id: 'scale-behind-load-balancer', params: { peakRps: 5, typo: 1 } }]
+    })
+    const result = runCli(['build-question', file, '--out', dir])
+    expect(result.status).toBe(CLI_EXIT_USAGE_ERROR)
+    expect(result.stderr).toContain('unknown parameter "typo"')
+    expect(result.stderr).toContain('"peakRps" is 5')
+  })
+})

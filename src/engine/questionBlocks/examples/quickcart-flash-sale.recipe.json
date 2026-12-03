@@ -1,0 +1,22 @@
+{
+  "artifact": "dsds-question-recipe",
+  "version": "1.0",
+  "title": "QuickCart Flash Sale",
+  "createdAt": "2026-12-03T00:00:00.000Z",
+  "difficulty": "beginner",
+  "surfaces": ["architect", "classroom"],
+  "skeleton": {
+    "id": "web-app",
+    "params": {
+      "company": "QuickCart",
+      "product": "an e-commerce website",
+      "situation": "QuickCart is running a major flash sale."
+    }
+  },
+  "blocks": [
+    {
+      "id": "scale-behind-load-balancer",
+      "params": { "peakRps": 1000000, "serverCapacityRps": 100000, "maxUtilizationPercent": 80 }
+    }
+  ]
+}

@@ -146,4 +146,57 @@ describe('evaluateStructuralRules', () => {
       }
     ])
   })
+
+  describe('requires_path with viaType', () => {
+    const rule = {
+      id: 'through-lb',
+      description: 'All traffic reaches the API through the load balancer',
+      kind: 'requires_path' as const,
+      fromType: 'api-endpoint',
+      viaType: 'load-balancer',
+      toType: 'microservice'
+    }
+    const nodes = [
+      node('client', 'api-endpoint', 'compute', 'source'),
+      node('gateway', 'api-gateway', 'network-and-edge', 'router'),
+      node('lb', 'load-balancer-l7', 'network-and-edge', 'router'),
+      node('api', 'microservice', 'compute', 'processor')
+    ]
+    const check = (edges: Array<[string, string]>) =>
+      evaluateStructuralRules(
+        topology({ nodes, edges: edges.map(([from, to]) => edge(`${from}-${to}`, from, to)) }),
+        [rule]
+      ).checks[0]
+
+    it('passes a chain with another component before the guard', () => {
+      expect(
+        check([
+          ['client', 'gateway'],
+          ['gateway', 'lb'],
+          ['lb', 'api']
+        ]).passed
+      ).toBe(true)
+    })
+
+    it('fails a side door around the guard', () => {
+      expect(
+        check([
+          ['client', 'lb'],
+          ['lb', 'api'],
+          ['client', 'api']
+        ])
+      ).toMatchObject({
+        passed: false,
+        detail:
+          'traffic from api-endpoint can reach microservice without passing through load-balancer.'
+      })
+    })
+
+    it('fails when no path reaches the target', () => {
+      expect(check([['client', 'lb']])).toMatchObject({
+        passed: false,
+        detail: 'no directed path found from api-endpoint to microservice.'
+      })
+    })
+  })
 })

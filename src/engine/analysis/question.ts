@@ -1066,7 +1066,8 @@ const StructuralRuleSchema: z.ZodType<StructuralRule> = z.discriminatedUnion('ki
     description: z.string().min(1),
     kind: z.literal('requires_path'),
     fromType: ComponentTypeSchema,
-    toType: ComponentTypeSchema
+    toType: ComponentTypeSchema,
+    viaType: ComponentTypeSchema.optional()
   })
 ])
 

@@ -2257,7 +2257,7 @@ export const SYSTEM_DESIGN_CONCEPTS = [
       "compatibleChecks": [
         "traffic-flows-through"
       ],
-      "boundary": "Grade visible topology and placement only; do not infer unmodeled component behavior."
+      "boundary": "Grade only that the cache sits in front of the database (Server → Cache → Database). Cache-aside wiring, where the server also reads the database directly, is a pattern lesson (CACHE-02), not placement."
     }
   },
   {

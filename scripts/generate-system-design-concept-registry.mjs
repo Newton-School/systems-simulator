@@ -19,6 +19,9 @@ const logicalLines = source.replace(/\r?\n {2,}/g, ' ').split(/\r?\n/)
 const concepts = []
 let domain = null
 
+// [activity, recommendedCards, allowedDecisionKinds, compatibleChecks, boundary?]
+// List recommendedCards in request order (source first): the starter
+// traffic-flows-through check reads the lesson path from that order.
 const CLASSROOM_RECIPES = {
   'SC-01': [
     'size',
@@ -78,7 +81,8 @@ const CLASSROOM_RECIPES = {
     'place',
     ['users', 'server', 'cache', 'sql-database'],
     ['place-component', 'connect-components'],
-    ['traffic-flows-through']
+    ['traffic-flows-through'],
+    'Grade only that the cache sits in front of the database (Server → Cache → Database). Cache-aside wiring, where the server also reads the database directly, is a pattern lesson (CACHE-02), not placement.'
   ],
   // CACHE-10 (hit-rate economics) has no Classroom recipe on purpose: the analytic
   // path ignores cache hit rates and the per-request path doesn't match the napkin
@@ -132,7 +136,7 @@ function fallbackOutcome(surfaces) {
 function authoringRecipe(concept) {
   const classroom = CLASSROOM_RECIPES[concept.id]
   if (classroom) {
-    const [activity, recommendedCards, allowedDecisionKinds, compatibleChecks] = classroom
+    const [activity, recommendedCards, allowedDecisionKinds, compatibleChecks, boundary] = classroom
     const needsCapacity = recommendedCards.some((card) =>
       ['server', 'worker', 'cache', 'sql-database', 'nosql-database'].includes(card)
     )
@@ -154,9 +158,10 @@ function authoringRecipe(concept) {
           : allowedDecisionKinds,
       compatibleChecks,
       boundary:
-        activity === 'size'
+        boundary ??
+        (activity === 'size'
           ? 'Grade only stated capacity, instance count, utilization, and traffic-serving evidence.'
-          : 'Grade visible topology and placement only; do not infer unmodeled component behavior.'
+          : 'Grade visible topology and placement only; do not infer unmodeled component behavior.')
     }
   }
 
