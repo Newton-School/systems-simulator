@@ -482,24 +482,19 @@ function compileChecks(
     if (isFeedbackCheck(check)) continue
     switch (check.template) {
       case 'traffic-flows-through': {
-        const via = check.via as ComponentType
-        const component = check.component as ComponentType
-        compiled.structuralRules.push(
-          {
-            id: `${check.id}.into`,
-            description: `${check.label} (${componentName(SOURCE_TYPE, settings)} → ${componentName(via, settings)})`,
-            kind: 'requires_edge',
-            fromType: SOURCE_TYPE,
-            toType: via
-          },
-          {
-            id: `${check.id}.onward`,
-            description: `${check.label} (${componentName(via, settings)} → ${componentName(component, settings)})`,
-            kind: 'requires_edge',
-            fromType: via,
-            toType: component
-          }
-        )
+        // Every path from the users to the component must pass through `via`, and
+        // at least one must exist. Paths, not direct edges, so a chain such as
+        // Users → API Gateway → Load Balancer → Server passes both its checks, and
+        // a side door around `via` fails. Still a structural gate: a failure skips
+        // the simulation, so no runtime message fires on a design missing `via`.
+        compiled.structuralRules.push({
+          id: check.id,
+          description: check.label,
+          kind: 'requires_path',
+          fromType: SOURCE_TYPE,
+          viaType: check.via as ComponentType,
+          toType: check.component as ComponentType
+        })
         break
       }
       case 'serves-all-traffic':
