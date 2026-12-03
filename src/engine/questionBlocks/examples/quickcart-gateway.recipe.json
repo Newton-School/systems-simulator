@@ -4,7 +4,7 @@
   "title": "QuickCart Gateway Flash Sale",
   "createdAt": "2026-12-03T00:00:00.000Z",
   "difficulty": "beginner",
-  "surfaces": ["architect"],
+  "surfaces": ["architect", "classroom"],
   "skeleton": {
     "id": "web-app",
     "params": {

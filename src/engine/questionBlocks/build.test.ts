@@ -111,10 +111,9 @@ describe('buildQuestionFromRecipe: QuickCart plus API gateway', () => {
     expect(auditSimulatorQuestion(dir, built.slug).findings).toEqual([])
   })
 
-  it('refuses Classroom, whose path check needs direct edges', () => {
-    expect(planProblems({ ...GATEWAY_RECIPE, surfaces: ['architect', 'classroom'] })).toEqual([
-      'Block "api-gateway-entry" does not support the classroom surface.'
-    ])
+  it('grades the chain in Classroom too', () => {
+    expect(built.classroomReferencePassed).toBe(true)
+    expect(built.nearMisses.map((nearMiss) => nearMiss.classroomFailed)).toEqual([true, true])
   })
 })
 

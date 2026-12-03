@@ -57,9 +57,5 @@ test.
 
 - One runtime workload per question: rubric checks run on every case, so
   analytic and discrete blocks cannot share a question.
-- Classroom's `traffic-flows-through` check compiles to direct edges
-  (Users → via → Server), so a chain with two pass-through components (an API
-  gateway in front of a load balancer) cannot be graded in Classroom. The
-  `api-gateway-entry` block is Architect only until that check accepts paths.
 - Near misses are decision shifts or graph rewrites. Parameter jitter for
   per-student variants is not implemented yet.

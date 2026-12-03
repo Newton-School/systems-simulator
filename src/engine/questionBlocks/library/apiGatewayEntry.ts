@@ -16,9 +16,7 @@ export const apiGatewayEntryBlock: LessonBlock = {
   summary: 'Send every client request through one API gateway before it reaches any server.',
   conceptIds: ['NET-04', 'API-10'],
   evidence: 'static',
-  // Classroom's traffic-flows-through check requires direct edges (Users → via →
-  // Server), so it cannot express a gateway in front of a load balancer.
-  surfaces: ['architect'],
+  surfaces: ['architect', 'classroom'],
   questionType: 'open-build',
   requiresRoles: ['edge'],
   providesRoles: ['gateway'],
@@ -63,6 +61,40 @@ export const apiGatewayEntryBlock: LessonBlock = {
         checks: ['gateway-single-entry']
       }
     ],
+    classroom: {
+      objectives: [
+        {
+          id: 'single-entry',
+          statement: 'The student can make one API gateway the only way into the backend.',
+          concept: 'NET-04'
+        }
+      ],
+      controls: [
+        {
+          id: 'place-api-gateway',
+          kind: 'place-component',
+          label: 'Place the API gateway',
+          component: GATEWAY_TYPE,
+          objectiveId: 'single-entry'
+        },
+        {
+          id: 'connect-through-gateway',
+          kind: 'connect-components',
+          label: 'Route every request through the gateway',
+          objectiveId: 'single-entry'
+        }
+      ],
+      checks: [
+        {
+          id: 'through-gateway',
+          template: 'traffic-flows-through',
+          via: GATEWAY_TYPE,
+          component: SERVER_TYPE,
+          label: 'All traffic reaches the servers through the API gateway',
+          objectiveId: 'single-entry'
+        }
+      ]
+    },
     advisoryExplanations: [
       {
         code: 'guardedPath.readWriteMix',
