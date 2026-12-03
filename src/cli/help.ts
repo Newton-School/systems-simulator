@@ -8,7 +8,8 @@ export const CLI_COMMANDS = [
   'compare',
   'shell',
   'evaluate',
-  'grade'
+  'grade',
+  'build-question'
 ] as const
 export type CliCommand = (typeof CLI_COMMANDS)[number]
 
@@ -40,6 +41,7 @@ ${c.bold}Commands${c.reset}
   shell <topology.json>            The in-app terminal's commands over a topology (interactive, or --exec)
   evaluate ...                     Headless suites, scenario batches and question grading
   grade <question> <topology>      Alias for: evaluate question
+  build-question <recipe.json>     Build a verified question from lesson blocks (--list for the catalog)
 
   sim <command> --help             Options for one command
   sim <topology.json>              Shorthand for: sim run <topology.json>
@@ -208,6 +210,34 @@ ${c.bold}sim grade${c.reset} <question.json> <student-topology.json> [options]
 
 Alias for: sim evaluate question <question.json> <student-topology.json>
 Accepts the same --output, --attempt-id, --submission-id and --evaluated-at options.
+
+${EXIT_CODES}
+`,
+  'build-question': (c) => `
+${c.bold}sim build-question${c.reset} <recipe.json> [options]
+${c.bold}sim build-question${c.reset} --list
+
+Builds a question without an LLM. A recipe names a skeleton and the lesson
+blocks the question should teach, with their parameters. The builder solves
+every learner decision with the simulator (the smallest design that passes),
+generates the near misses each block declares, compiles through the Question
+Studio compiler and verifies that the reference passes and every near miss
+fails on its intended check. Same recipe, same bytes.
+
+Writes the four author-side files only when the question is ready:
+  <slug>.simulator-question-project.json, <slug>.question-package.json,
+  <slug>.solution-topology.json, <slug>.coverage.json
+
+${c.bold}Options${c.reset}
+  --out <dir>         Output directory (default: the current directory)
+  --dry-run           Build and verify, but write nothing
+  --json              Print a machine-readable summary to stdout
+  --list              List the skeletons and lesson blocks a recipe can use
+  -h, --help          Show this message
+
+${c.bold}Examples${c.reset}
+  sim build-question --list
+  sim build-question src/engine/questionBlocks/examples/quickcart-flash-sale.recipe.json --out out/q
 
 ${EXIT_CODES}
 `

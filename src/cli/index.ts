@@ -30,6 +30,14 @@ import { buildLintReport, formatLintReport, lintExitCode } from './commands/lint
 import { buildCostReport, formatCostReport } from './commands/cost'
 import { defaultDesignRunner, formatCompareReport, runCompare } from './commands/compare'
 import { createShellSession, execShellLines, runInteractiveShell } from './commands/shell'
+import {
+  buildQuestionSummary,
+  formatBlockCatalog,
+  formatBuildReport,
+  writeBuiltQuestion
+} from './commands/buildQuestion'
+import { buildQuestionFromRecipe } from '../engine/questionBlocks/build'
+import { QuestionRecipeError } from '../engine/questionBlocks/types'
 import type { TopologyJSON } from '../engine/core/types'
 import { ABSTRACTIONS, type Abstraction } from '../engine/classroom/types'
 import {
@@ -116,6 +124,9 @@ async function main(): Promise<void> {
         return
       case 'grade':
         runGrade(rest)
+        return
+      case 'build-question':
+        runBuildQuestion(rest)
         return
     }
   } catch (err) {
@@ -1117,6 +1128,45 @@ function runQuestionEvaluate(args: string[], usagePrefix = 'evaluate question'):
   if (exitCode !== CLI_EXIT_SUCCESS) {
     process.exit(exitCode)
   }
+}
+
+function runBuildQuestion(args: string[]): void {
+  const parsed = parseCommandArgs(args, {
+    booleans: ['json', 'list', 'dry-run'],
+    strings: ['out']
+  })
+  const stdoutPalette = palette(shouldColor(process.stdout))
+  if (parsed.flags.list) {
+    if (parsed.positionals.length > 0) throw new CliUsageError('--list takes no recipe.')
+    process.stdout.write(formatBlockCatalog(stdoutPalette))
+    return
+  }
+  const [recipePath] = requirePositionals(parsed.positionals, ['recipe.json'], 'build-question')
+  const recipe = readJsonFile(recipePath, 'recipe file')
+  let built
+  try {
+    built = buildQuestionFromRecipe(recipe, {
+      onProgress: parsed.flags.json
+        ? undefined
+        : (message) => console.error(`${DIM}${message}${RESET}`)
+    })
+  } catch (error) {
+    if (error instanceof QuestionRecipeError) {
+      printValidationErrors(
+        'The recipe cannot be built',
+        error.problems.map((message) => ({ message }))
+      )
+      process.exit(CLI_EXIT_USAGE_ERROR)
+    }
+    throw error
+  }
+  const written =
+    built.ready && !parsed.flags['dry-run']
+      ? writeBuiltQuestion(built, resolve(parsed.values.out ?? '.'))
+      : []
+  if (parsed.flags.json) writeJsonOutput(buildQuestionSummary(built, written))
+  else process.stdout.write(formatBuildReport(built, written, stdoutPalette))
+  if (!built.ready) process.exit(CLI_EXIT_CHECK_FAILED)
 }
 
 function runGrade(args: string[]): void {
