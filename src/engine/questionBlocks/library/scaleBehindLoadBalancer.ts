@@ -38,7 +38,7 @@ export const scaleBehindLoadBalancerBlock: LessonBlock = {
   surfaces: ['architect', 'classroom'],
   questionType: 'scaling',
   workloadCategory: 'read-heavy',
-  requiresRoles: ['entry'],
+  requiresRoles: ['edge'],
   providesRoles: ['app'],
   parameters: [
     {
@@ -322,8 +322,8 @@ export const scaleBehindLoadBalancerBlock: LessonBlock = {
   },
   build: (graph, ctx, decisions) => {
     const { capacity } = numbers(ctx)
-    const [entry] = graph.withRole('entry')
-    const column = graph.columnOf(entry) + 1
+    const [edge] = graph.withRole('edge')
+    const column = graph.columnOf(edge) + 1
     const balancer = graph.addNode(
       {
         id: 'lb',
@@ -335,7 +335,7 @@ export const scaleBehindLoadBalancerBlock: LessonBlock = {
       },
       { column }
     )
-    graph.connect(entry, balancer)
+    graph.connect(edge, balancer)
     const count = decisions.servers
     for (let index = 1; index <= count; index += 1) {
       const server = graph.addNode(

@@ -39,7 +39,10 @@ Add a `LessonBlock` in `library/` and register it in `library/index.ts`. A block
 - names its `conceptIds` from the concept registry and its `evidence` mode
   (`static` blocks add structure only and compose with anything);
 - declares `requiresRoles` / `providesRoles` and rewrites the graph in `build`
-  through roles, never fixed node ids from another block;
+  through roles, never fixed node ids from another block. The `web-app`
+  skeleton offers `entry` (the traffic source) and `edge` (the current front of
+  the request path). A block that sits in the path, like the API gateway, uses
+  `insertAfter` and moves `edge` forward, so block order does not matter;
 - declares bounded `parameters` and the count `decisions` the solver searches
   (grading must be monotonic in each count);
 - contributes prompt sentences, requirements, tiered grading rows, invariants,
@@ -54,5 +57,9 @@ test.
 
 - One runtime workload per question: rubric checks run on every case, so
   analytic and discrete blocks cannot share a question.
+- Classroom's `traffic-flows-through` check compiles to direct edges
+  (Users → via → Server), so a chain with two pass-through components (an API
+  gateway in front of a load balancer) cannot be graded in Classroom. The
+  `api-gateway-entry` block is Architect only until that check accepts paths.
 - Near misses are decision shifts or graph rewrites. Parameter jitter for
   per-student variants is not implemented yet.

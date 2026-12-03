@@ -1,6 +1,10 @@
 import type { QuestionSkeleton } from '../types'
 
-/** A product with one public entry point. Offers the `entry` role. */
+/**
+ * A product with one public entry point. Offers `entry` (the traffic source,
+ * fixed) and `edge` (the current front of the request path, which blocks such
+ * as an API gateway move forward).
+ */
 export const webAppSkeleton: QuestionSkeleton = {
   id: 'web-app',
   title: 'Web application',
@@ -28,7 +32,7 @@ export const webAppSkeleton: QuestionSkeleton = {
       default: 'QuickCart is running a major flash sale.'
     }
   ],
-  providesRoles: ['entry'],
+  providesRoles: ['entry', 'edge'],
   story: (params) => ({
     opening: [
       `You are the backend architect for ${String(params.product)} called ${String(params.company)}.`,
@@ -45,7 +49,7 @@ export const webAppSkeleton: QuestionSkeleton = {
         role: 'source',
         label: 'Traffic Source'
       },
-      { column: 0, roles: ['entry'] }
+      { column: 0, roles: ['entry', 'edge'] }
     )
   }
 }

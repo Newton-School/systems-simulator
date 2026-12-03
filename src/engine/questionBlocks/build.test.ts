@@ -70,6 +70,54 @@ describe('buildQuestionFromRecipe: QuickCart', () => {
   })
 })
 
+describe('buildQuestionFromRecipe: QuickCart plus API gateway', () => {
+  const GATEWAY_RECIPE = JSON.parse(
+    readFileSync(resolve(__dirname, 'examples/quickcart-gateway.recipe.json'), 'utf8')
+  ) as { blocks: unknown[] } & Record<string, unknown>
+  const built = buildQuestionFromRecipe(GATEWAY_RECIPE)
+
+  it('combines two blocks into one verified question', () => {
+    expect(built.blockers).toEqual([])
+    expect(built.decisions[0].value).toBe(13)
+    expect(built.nearMisses.map((nearMiss) => [nearMiss.id, nearMiss.failedObligations])).toEqual([
+      ['gateway-bypass', ['gateway-single-entry']],
+      ['one-server-short', ['within-headroom']]
+    ])
+    expect(built.tally).toEqual({ sanity: 3, carriedForward: 0, core: 4, total: 7 })
+    expect(built.advisories).toEqual([
+      expect.objectContaining({ code: 'guardedPath.readWriteMix', explained: true })
+    ])
+  })
+
+  it('puts the gateway in front of the load balancer whatever the block order', () => {
+    const reversed = buildQuestionFromRecipe({
+      ...GATEWAY_RECIPE,
+      blocks: [...GATEWAY_RECIPE.blocks].reverse()
+    })
+    expect(reversed.ready).toBe(true)
+    const edgeIds = (question: typeof built): string[] =>
+      question.solution.edges.map((edge) => edge.id).sort()
+    expect(edgeIds(reversed)).toEqual(edgeIds(built))
+    expect(built.solution.edges.slice(0, 2).map((edge) => edge.id)).toEqual([
+      'src-to-gateway',
+      'gateway-to-lb'
+    ])
+  })
+
+  it('passes the repository audit', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'question-blocks-'))
+    TEMP_DIRS.push(dir)
+    writeBuiltQuestion(built, dir)
+    expect(auditSimulatorQuestion(dir, built.slug).findings).toEqual([])
+  })
+
+  it('refuses Classroom, whose path check needs direct edges', () => {
+    expect(planProblems({ ...GATEWAY_RECIPE, surfaces: ['architect', 'classroom'] })).toEqual([
+      'Block "api-gateway-entry" does not support the classroom surface.'
+    ])
+  })
+})
+
 describe('buildQuestionFromRecipe: solver', () => {
   it.each([
     { peakRps: 450_000, serverCapacityRps: 50_000, maxUtilizationPercent: 75 },

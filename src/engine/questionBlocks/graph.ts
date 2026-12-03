@@ -37,6 +37,37 @@ export class RoleGraph {
     this.roleIndex.set(role, members)
   }
 
+  /** Make `nodeId` the only holder of `role` (e.g. a new front of the request path). */
+  moveRole(role: string, nodeId: string): void {
+    this.roleIndex.set(role, [nodeId])
+  }
+
+  /**
+   * Insert `node` directly after `anchor`: it takes over every edge leaving the
+   * anchor, the anchor connects to it, and every column to the right of the
+   * anchor shifts one step so the layout stays left-to-right. Order-independent:
+   * blocks already attached behind the anchor end up behind the new node.
+   */
+  insertAfter(anchor: string, node: GraphNodeInput, options: { roles?: string[] } = {}): string {
+    const column = this.columnOf(anchor) + 1
+    for (const entry of this.nodeList) {
+      if (entry.column >= column) entry.column += 1
+    }
+    const outgoing = this.edgeList.filter((edge) => edge.source === anchor)
+    this.edgeList = this.edgeList.filter((edge) => edge.source !== anchor)
+    this.addNode(node, { column, ...(options.roles ? { roles: options.roles } : {}) })
+    this.connect(anchor, node.id)
+    for (const edge of outgoing) {
+      this.connect(node.id, edge.target, { mode: edge.mode, protocol: edge.protocol })
+    }
+    return node.id
+  }
+
+  /** Node ids `nodeId` has an edge to, in edge order. */
+  targetsOf(nodeId: string): string[] {
+    return this.edgeList.filter((edge) => edge.source === nodeId).map((edge) => edge.target)
+  }
+
   hasRole(role: string): boolean {
     return (this.roleIndex.get(role)?.length ?? 0) > 0
   }
